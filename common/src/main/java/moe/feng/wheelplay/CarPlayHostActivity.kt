@@ -81,6 +81,15 @@ class CarPlayHostActivity : ComponentActivity() {
     private var reconnectAttempts = 0
     private lateinit var airPlayIdentity: AirPlayIdentity
 
+    // Name the iPhone shows for this car. Follows the "OEM car name" setting, max 63 UTF-8 bytes.
+    private fun carName(): String {
+        var name = AirPlayPersistence.loadSimulatedManufacturerName(this).trim()
+        while (name.toByteArray(Charsets.UTF_8).size > 63) {
+            name = name.substring(0, name.offsetByCodePoints(name.length, -1))
+        }
+        return name.ifEmpty { "WheelPlay" }
+    }
+
     // CH341 USB\VID_1A86&PID_5512&REV_0304 is the deployment-supplied bridge identity.
     private fun createRuntimeConfig(): CarPlayRuntimeConfig = CarPlayRuntimeConfig(
         mfiTarget = MfiTarget.LOCAL,
@@ -99,7 +108,7 @@ class CarPlayHostActivity : ComponentActivity() {
         remoteMfiServer = remoteMfiServer.trim().takeIf { it.isNotEmpty() },
         remoteMfiToken = remoteMfiToken.takeIf { it.isNotEmpty() },
         identification = Iap2IdentificationConfig(
-            name = "WheelPlay",
+            name = carName(),
             modelIdentifier = normalizedModel(),
             manufacturer = normalizedManufacturer(),
             serialNumber = "DIPLAY-" + WheelPlayBootstrap.deviceId(airPlayIdentity).replace(":", ""),
@@ -706,7 +715,7 @@ class CarPlayHostActivity : ComponentActivity() {
         appendLog(support.details)
         appendLog(effectiveSummary)
         return AirPlayConfig(
-            deviceName = "WheelPlay",
+            deviceName = carName(),
             deviceId = WheelPlayBootstrap.deviceId(airPlayIdentity),
             btMac = WheelPlayBluetooth.localAddress(this) ?: WheelPlayBootstrap.deviceId(airPlayIdentity),
             sourceVersion = "950.7.1",
